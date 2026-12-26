@@ -1,0 +1,351 @@
+{
+  "info": {
+    "_postman_id": "e0629fa3-4515-49ce-8877-4f7363b8cf01",
+    "name": "天气预报接口测试",
+    "description": "### Welcome to Postman! This is your first collection. \n\nCollections are your starting point for building and testing APIs. You can use this one to:\n\n• Group related requests\n• Test your API in real-world scenarios\n• Document and share your requests\n\nUpdate the name and overview whenever you’re ready to make it yours.\n\n[Learn more about Postman Collections.](https://learning.postman.com/docs/collections/collections-overview/)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "61065699",
+    "_collection_link": "https://go.postman.co/collection/61065699-e0629fa3-4515-49ce-8877-4f7363b8cf01?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 GET 正常参数（山西 太原）",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// 1. 校验 HTTP 传输层状态码",
+              "pm.test(\"HTTP 状态码为 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "// 2. 校验响应时间（性能指标）",
+              "pm.test(\"响应时间小于 3000ms\", function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});",
+              "",
+              "var jsonData = pm.response.json();",
+              "",
+              "// 3. 校验业务状态码（该接口业务错误也返回 HTTP 200，必须看 body 里的 code）",
+              "pm.test(\"业务码 code = 200\", function () {",
+              "    pm.expect(jsonData.code).to.eql(200);",
+              "});",
+              "",
+              "// 4. 校验关键字段取值",
+              "pm.test(\"省份回显为 山西\", function () {",
+              "    pm.expect(jsonData.sheng).to.eql(\"山西\");",
+              "});",
+              "pm.test(\"城市为 太原\", function () {",
+              "    pm.expect(jsonData.shi).to.eql(\"太原\");",
+              "});",
+              "",
+              "// 5. 校验数据结构完整性",
+              "pm.test(\"响应包含天气描述与实况对象\", function () {",
+              "    pm.expect(jsonData).to.have.property(\"weather1\");",
+              "    pm.expect(jsonData).to.have.property(\"nowinfo\");",
+              "});",
+              "pm.test(\"weather1 为非空字符串\", function () {",
+              "    pm.expect(jsonData.weather1).to.be.a(\"string\").and.not.empty;",
+              "});",
+              "",
+              "// 6. 校验业务逻辑：实况温度应在合理区间（-60 ~ 60℃）",
+              "pm.test(\"nowinfo.temperature 为合理温度值\", function () {",
+              "    var t = jsonData.nowinfo.temperature;",
+              "    pm.expect(t).to.be.a(\"number\");",
+              "    pm.expect(t).to.be.within(-60, 60);",
+              "});",
+              "",
+              "// 7. 校验预警字段类型（无预警时为空数组，不应为 null）",
+              "pm.test(\"alarm 字段为数组\", function () {",
+              "    pm.expect(jsonData.alarm).to.be.an(\"array\");",
+              "});",
+              "",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://cn.apihz.cn/api/tianqi/tqyb.php?id=YOUR_API_ID&key=YOUR_API_KEY&sheng=山西&place=太原",
+          "protocol": "https",
+          "host": [
+            "cn",
+            "apihz",
+            "cn"
+          ],
+          "path": [
+            "api",
+            "tianqi",
+            "tqyb.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "YOUR_API_ID"
+            },
+            {
+              "key": "key",
+              "value": "YOUR_API_KEY"
+            },
+            {
+              "key": "sheng",
+              "value": "山西"
+            },
+            {
+              "key": "place",
+              "value": "太原"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "02 GET 缺少 key",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var jsonData = pm.response.json();",
+              "pm.test(\"业务码 code = 400\", function () {",
+              "    pm.expect(jsonData.code).to.eql(400);",
+              "});",
+              "pm.test(\"提示秘钥不能为空\", function () {",
+              "    pm.expect(jsonData.msg).to.include(\"秘钥\");",
+              "});",
+              "pm.test(\"未返回业务数据字段\", function () {",
+              "    pm.expect(jsonData).to.not.have.property(\"nowinfo\");",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://cn.apihz.cn/api/tianqi/tqyb.php?id=YOUR_API_ID&sheng=山西&place=太原",
+          "protocol": "https",
+          "host": [
+            "cn",
+            "apihz",
+            "cn"
+          ],
+          "path": [
+            "api",
+            "tianqi",
+            "tqyb.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "YOUR_API_ID"
+            },
+            {
+              "key": "sheng",
+              "value": "山西"
+            },
+            {
+              "key": "place",
+              "value": "太原"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "03 GET 错误 key",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var jsonData = pm.response.json();",
+              "pm.test(\"业务码 code = 400\", function () {",
+              "    pm.expect(jsonData.code).to.eql(400);",
+              "});",
+              "pm.test(\"提示秘钥不正确\", function () {",
+              "    pm.expect(jsonData.msg).to.include(\"不正确\");",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://cn.apihz.cn/api/tianqi/tqyb.php?id=YOUR_API_ID&key=00000000&sheng=山西&place=太原",
+          "protocol": "https",
+          "host": [
+            "cn",
+            "apihz",
+            "cn"
+          ],
+          "path": [
+            "api",
+            "tianqi",
+            "tqyb.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "YOUR_API_ID"
+            },
+            {
+              "key": "key",
+              "value": "00000000"
+            },
+            {
+              "key": "sheng",
+              "value": "山西"
+            },
+            {
+              "key": "place",
+              "value": "太原"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "04 GET 非法地名",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var jsonData = pm.response.json();",
+              "pm.test(\"业务码 code = 400\", function () {",
+              "    pm.expect(jsonData.code).to.eql(400);",
+              "});",
+              "pm.test(\"提示查询失败\", function () {",
+              "    pm.expect(jsonData.msg).to.include(\"查询失败\");",
+              "});",
+              "",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://cn.apihz.cn/api/tianqi/tqyb.php?id=YOUR_API_ID&key=YOUR_API_KEY&sheng=山西&place=abcxyz",
+          "protocol": "https",
+          "host": [
+            "cn",
+            "apihz",
+            "cn"
+          ],
+          "path": [
+            "api",
+            "tianqi",
+            "tqyb.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "YOUR_API_ID"
+            },
+            {
+              "key": "key",
+              "value": "YOUR_API_KEY"
+            },
+            {
+              "key": "sheng",
+              "value": "山西"
+            },
+            {
+              "key": "place",
+              "value": "abcxyz"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "05 POST 表单提交",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 状态码为 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "var jsonData = pm.response.json();",
+              "pm.test(\"POST 表单提交返回业务码 200\", function () {",
+              "    pm.expect(jsonData.code).to.eql(200);",
+              "});",
+              "pm.test(\"POST 返回结果与 GET 一致（同一城市）\", function () {",
+              "    pm.expect(jsonData.shi).to.eql(\"太原\");",
+              "    pm.expect(jsonData.name).to.eql(\"太原\");",
+              "});",
+              "pm.test(\"返回数据含天气实况\", function () {",
+              "    pm.expect(jsonData.nowinfo).to.have.property(\"temperature\");",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "id",
+              "value": "YOUR_API_ID"
+            },
+            {
+              "key": "key",
+              "value": "YOUR_API_KEY"
+            },
+            {
+              "key": "sheng",
+              "value": "山西"
+            },
+            {
+              "key": "place",
+              "value": "太原"
+            }
+          ]
+        },
+        "url": {
+          "raw": "https://cn.apihz.cn/api/tianqi/tqyb.php",
+          "protocol": "https",
+          "host": [
+            "cn",
+            "apihz",
+            "cn"
+          ],
+          "path": [
+            "api",
+            "tianqi",
+            "tqyb.php"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
